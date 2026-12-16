@@ -1,0 +1,136 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/kohori
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.kohorischemamodeling.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/kohori")
+  (:iri-base "https://itonami.cloud/ns/kohori-schema-modeling#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :kohori-schema-modeling/SchemaTable
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/tableName :kohori-schema-modeling/columnCount :kohori-schema-modeling/hasRlsPolicy :kohori-schema-modeling/lastModifiedAt])
+    (:invariant "A SchemaTable must contain at least one ColumnDefinition marked as primaryKey.")
+    (:meaning "Aggregate root for table structure"))
+
+  (class :kohori-schema-modeling/ColumnDefinition
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/columnName :kohori-schema-modeling/dataType :kohori-schema-modeling/isPrimaryKey :kohori-schema-modeling/isNotNull :kohori-schema-modeling/isUnique :kohori-schema-modeling/defaultExpression])
+    (:invariant "An RlsPolicy must have a non-empty usingExpression and must be linked to exactly one SchemaTable.")
+    (:meaning "Security boundary enforcement"))
+
+  (class :kohori-schema-modeling/RlsPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/policyName :kohori-schema-modeling/policyType :kohori-schema-modeling/usingExpression :kohori-schema-modeling/withCheckExpression :kohori-schema-modeling/isActive])
+    (:invariant "MigrationArtifact.migrationVersion values must form a strictly increasing sequence with no gaps.")
+    (:meaning "Version tracking and ordering"))
+
+  (class :kohori-schema-modeling/MigrationArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/migrationVersion :kohori-schema-modeling/upSql :kohori-schema-modeling/downSql :kohori-schema-modeling/generatedAt :kohori-schema-modeling/isApplied])
+    (:invariant "A SchemaDiff with hasBreakingChange=true must not be linked to any MigrationArtifact with isApplied=true.")
+    (:meaning "Structural change detection"))
+
+  (class :kohori-schema-modeling/SchemaDiff
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/addedTables :kohori-schema-modeling/removedTables :kohori-schema-modeling/modifiedColumns :kohori-schema-modeling/hasBreakingChange :kohori-schema-modeling/computedAt])
+    (:invariant "A SecurityContext must have a non-empty sessionUserId and must not have isSuperuser=true unless sessionRoles contains 'superuser'.")
+    (:meaning "Runtime identity and role resolution"))
+
+  (class :kohori-schema-modeling/SecurityContext
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :kohori-schema-modeling/entityId)
+    (:required [:kohori-schema-modeling/entityId :kohori-schema-modeling/sessionUserId :kohori-schema-modeling/sessionRoles :kohori-schema-modeling/isSuperuser])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A runtime security context used to evaluate RLS policy expressions against the current session."))
+
+  (relation :kohori-schema-modeling/tableContainsColumn
+    (:from :kohori-schema-modeling/SchemaTable)
+    (:to :kohori-schema-modeling/ColumnDefinition)
+    (:foreign-key :kohori-schema-modeling/entityId))
+
+  (relation :kohori-schema-modeling/tableHasRlsPolicy
+    (:from :kohori-schema-modeling/SchemaTable)
+    (:to :kohori-schema-modeling/RlsPolicy)
+    (:foreign-key :kohori-schema-modeling/entityId))
+
+  (relation :kohori-schema-modeling/migrationFromSchemaDiff
+    (:from :kohori-schema-modeling/SchemaDiff)
+    (:to :kohori-schema-modeling/MigrationArtifact)
+    (:foreign-key :kohori-schema-modeling/entityId))
+
+  (relation :kohori-schema-modeling/securityContextEvaluatesPolicy
+    (:from :kohori-schema-modeling/SecurityContext)
+    (:to :kohori-schema-modeling/RlsPolicy)
+    (:foreign-key :kohori-schema-modeling/entityId))
+
+  (relation :kohori-schema-modeling/schemaDiffComparesTables
+    (:from :kohori-schema-modeling/SchemaDiff)
+    (:to :kohori-schema-modeling/SchemaTable)
+    (:foreign-key :kohori-schema-modeling/entityId))
+
+  (cross-relation :kohori-schema-modeling/kohoriSchemaModelingToRepositoryAnchor
+    (:from :kohori-schema-modeling/SchemaTable)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :kohori-schema-modeling/repositoryAnchorId))
+
+  (cross-relation :kohori-schema-modeling/kohoriSchemaModelingToCanonicalParent
+    (:from :kohori-schema-modeling/SchemaTable)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :kohori-schema-modeling/canonicalTargetId))
+
+  (action :kohori-schema-modeling/create-schema-table
+    (:target :kohori-schema-modeling/SchemaTable)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new schema table definition within the Kohori model with initial column structure."))
+
+  (action :kohori-schema-modeling/attach-rls-policy
+    (:target :kohori-schema-modeling/RlsPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Attaches a new Row-Level Security policy to an existing schema table definition."))
+
+  (action :kohori-schema-modeling/generate-migration
+    (:target :kohori-schema-modeling/MigrationArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Generates a versioned SQL migration artifact from the current schema diff state."))
+
+  (action :kohori-schema-modeling/compute-schema-diff
+    (:target :kohori-schema-modeling/SchemaDiff)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Computes a structural diff between two schema states to identify required migrations."))
+
+  (action :kohori-schema-modeling/establish-security-context
+    (:target :kohori-schema-modeling/SecurityContext)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Establishes a runtime security context for evaluating RLS policy expressions."))
+
+)
