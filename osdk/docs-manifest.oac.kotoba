@@ -1,0 +1,24 @@
+; Markdown Documentation OaC Manifest for com-junkawasaki/kohori
+; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
+
+(ontology com.junkawasaki.kohorischemamodeling.docs
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:authority "com-junkawasaki/kohori")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
+  (:md-count 2)
+  (:full-text-held false)
+
+  (instance :gov/DocumentationArtifact :md/doc-1
+    (:md/path "ARCHITECTURE.md")
+    (:md/role :spec)
+    (:md/bytes 2894)
+    (:md/sha256 "e7ce44d69f0cf2109075f44cea247d97ff11e0a279bff281c51ed2fa0157e7d2"))
+
+  (instance :gov/DocumentationArtifact :md/doc-2
+    (:md/path "README.md")
+    (:md/role :readme)
+    (:md/bytes 2912)
+    (:md/sha256 "0fd7f594ebb67f89ba6ad05e4e1c23f1f15be82feee141258afa438d82c50b27"))
+
+)
